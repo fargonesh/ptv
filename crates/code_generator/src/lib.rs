@@ -3,10 +3,10 @@ use std::{collections::HashMap, rc::Rc, str::FromStr};
 
 use heck::{ToSnakeCase, ToTitleCase, ToUpperCamelCase};
 use itertools::Itertools;
-use syn::{DeriveInput, parse::Parse, spanned::Spanned};
 use std::io::Write;
+use syn::{DeriveInput, parse::Parse, spanned::Spanned};
 
-use crate::types::{Context, PathName, SwaggerFile, ToRustTypeName, TypePath};
+use crate::types::{Context, SwaggerFile, ToRustTypeName, TypePath};
 
 struct SwaggerClientArgs {
     path: String,
@@ -157,8 +157,14 @@ fn derive_actual(
         writeln!(debug_file, "# Swagger Client Generation Debug Output").ok();
     }
 
-    let mut deserializer =
-        serde_json::Deserializer::from_reader(std::fs::File::open(&args.path).unwrap());
+    let manifest_dir = std::env::var("CARGO_MANIFEST_DIR")?;
+    let path = std::path::Path::new(&manifest_dir).join(&args.path);
+
+    let file = std::fs::File::open(&path)
+        .with_context(|| format!("Failed to open Swagger specification: {}", path.display()))?;
+
+    let mut deserializer = serde_json::Deserializer::from_reader(file);
+
     let mut constant_parameters = Vec::new();
     constant_parameters.extend(args.skipped);
 
@@ -172,7 +178,7 @@ fn derive_actual(
             constant_parameters.push(field_name);
         });
     }
-    println!("Constant parameters: {:?}", &constant_parameters);
+    println!("Constant parameters: {:?}", constant_parameters);
     let result: SwaggerFile = match serde_path_to_error::deserialize(&mut deserializer) {
         Ok(v) => v,
         Err(e) => {
@@ -200,7 +206,7 @@ fn derive_actual(
     let context = Rc::new(Context {
         scope: std::cell::RefCell::new(codegen::Scope::new()),
         constant_parameters,
-        strip_prefix: args.strip_prefix.clone(),
+        _strip_prefix: args.strip_prefix.clone(),
         types: names,
         name_stack: Default::default(),
         extra_types: args.extra_names,
@@ -238,15 +244,14 @@ fn derive_actual(
         })
         .into_grouping_map_by(|(k, _)| k.elements.front().unwrap().clone().to_string())
         .collect::<HashMap<_, _>>();
-if let Some(ref mut debug_file) = debug_file {
+    if let Some(ref mut debug_file) = debug_file {
         use std::io::Write;
-writeln!(debug_file, 
+        writeln!(debug_file,
     r#"| Feature           | Endpoint                                                                                                                     | Status | Notes                             |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------- |"#).ok();
     }
     for (section, paths) in paths {
-
-        for (i,(path_name, path_item)) in paths.iter().enumerate() {
+        for (i, (path_name, path_item)) in paths.iter().enumerate() {
             //        println!("path_name: {:?}", path_name);
             for (method, operation) in &path_item.methods {
                 let ret_type = operation
@@ -359,29 +364,31 @@ writeln!(debug_file,
                 );
 
                 let mut scope = context.scope.borrow_mut();
-                let scope = scope.new_impl(&input.ident.to_string());
+                let scope = scope.new_impl(input.ident.to_string());
+
                 let mut func = scope
-                    .new_fn(&name.to_snake_case())
+                    .new_fn(name.to_snake_case())
                     .vis("pub")
                     .ret(format!("Result<{},Error>", ret_type));
+
                 let mut docs = format!(
                     "Auto-generated method for the `{}` `{}` endpoint.",
                     "GET", path_name.internal
                 );
                 if let Some(ref summary) = operation.summary {
                     docs.push_str("\n\n");
-                    docs.push_str(&summary);
+                    docs.push_str(summary);
                 }
                 func.doc(&docs);
                 func.set_async(true);
                 func.arg_ref_self();
                 for (param_name, rust_type, _) in path_params.iter() {
                     func = func.arg(
-                        &param_name,
+                        param_name,
                         if rust_type == "String" {
                             "impl AsRef<str>"
                         } else {
-                            &rust_type
+                            rust_type
                         },
                     );
                 }
@@ -397,7 +404,7 @@ writeln!(debug_file,
                     let replacement = if ty == "String" {
                         func.line(format!(
                         "let {0} =  url_escape::encode_path(&clean({0}.as_ref().to_string())).into_owned();",
-                        &param_name
+                        param_name
                     ));
                         format!("{{{}}}", param_name)
                     } else {
@@ -407,7 +414,7 @@ writeln!(debug_file,
                 }
                 //            println!("Generating function a: {}", path_name.internal);
 
-                func.line(format!("let path = format!(\"{}\");", &path_name.internal));
+                func.line(format!("let path = format!(\"{}\");", path_name.internal));
                 if let Some(_params) = func_param_name {
                     func.line("self.rq(format!(\"{}?{}\", path, to_query(params))).await");
                 } else {
@@ -428,13 +435,18 @@ writeln!(debug_file,
                         ).ok();
                     }
                 }
-
             }
         }
     }
     let _ident = &input.ident;
     let scope = context.scope.borrow_mut();
+
     let generated = scope.to_string();
+    let generated = generated.replace(
+        "impl Client {",
+        "#[cfg(not(target_family = \"wasm\"))]\nimpl Client {",
+    );
+
     //    std::fs::write("output.rs", &generated).unwrap();
 
     Ok(proc_macro::TokenStream::from_str(&generated).unwrap())

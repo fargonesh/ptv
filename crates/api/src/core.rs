@@ -1,23 +1,23 @@
-#![cfg(not(target_arch = "wasm32"))]
-use std::fmt::Debug;
-
 use {
     crate::*,
-    anyhow::Result,
-    hmac::{Hmac, Mac},
+    code_generator::SwaggerClient,
+    serde::{Deserialize, Serialize},
+    std::fmt::Debug,
+};
+
+#[cfg(not(target_family = "wasm"))]
+use {
+    anyhow::{Error, Result},
+    helpers::to_query,
+    hmac::{Hmac, KeyInit, Mac},
     serde::de::DeserializeOwned,
     sha1::Sha1,
 };
 
-use serde::{Deserialize, Serialize};
-
-use code_generator::SwaggerClient;
-
 pub const API_URL: &str = "https://timetableapi.ptv.vic.gov.au";
 
+#[cfg(not(target_family = "wasm"))]
 type PtvHmac = Hmac<Sha1>;
-
-use anyhow::Error;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct Modes(#[serde(serialize_with = "ser_disruption_query")] pub DisruptionMode);
@@ -29,9 +29,10 @@ pub enum DateTime {
     WithTz(chrono::DateTime<chrono::Utc>),
 }
 
+#[cfg_attr(target_family = "wasm", allow(dead_code))]
 #[derive(SwaggerClient)]
 #[swagger(
-    path = "v3",
+    path = "../../v3",
     strip_prefix = "V3.",
     extra_names = [("RouteType", "crate::ty::RouteType"), ("Status", "crate::ty::Status"), ("Expand", "Vec<crate::ty::ExpandOptions>"), ("ServiceOperator", "crate::ty::ServiceOperator"), ("DisruptionStatus", "crate::ty::DisruptionStatus"), ("Geopath", "Option<crate::ty::Geopath>"),("RouteId", "crate::ty::RouteId"),("StopId", "crate::ty::StopId"),("RunId", "crate::ty::RunId"),("DirectionId", "crate::ty::DirectionId"),("DisruptionId", "crate::ty::DisruptionId"), ("DisruptionMode", "crate::ty::DisruptionMode"), ("DisruptionModes", "crate::core::Modes"), ("DateTime", "crate::core::DateTime")],
     path_skip = ["/v3/disruptions/modes", "/v3/routes/types"],
@@ -44,8 +45,7 @@ pub struct Client {
     token: String,
 }
 
-use helpers::to_query;
-
+#[cfg(not(target_family = "wasm"))]
 impl Client {
     pub fn new(devid: String, token: String) -> Self {
         Self { devid, token }
