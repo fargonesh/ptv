@@ -3,8 +3,8 @@ use std::{collections::HashMap, rc::Rc, str::FromStr};
 
 use heck::{ToSnakeCase, ToTitleCase, ToUpperCamelCase};
 use itertools::Itertools;
-use syn::{DeriveInput, parse::Parse, spanned::Spanned};
 use std::io::Write;
+use syn::{DeriveInput, parse::Parse, spanned::Spanned};
 
 use crate::types::{Context, PathName, SwaggerFile, ToRustTypeName, TypePath};
 
@@ -157,8 +157,14 @@ fn derive_actual(
         writeln!(debug_file, "# Swagger Client Generation Debug Output").ok();
     }
 
-    let mut deserializer =
-        serde_json::Deserializer::from_reader(std::fs::File::open(&args.path).unwrap());
+    let manifest_dir = std::env::var("CARGO_MANIFEST_DIR")?;
+    let path = std::path::Path::new(&manifest_dir).join(&args.path);
+
+    let file = std::fs::File::open(&path)
+        .with_context(|| format!("Failed to open Swagger specification: {}", path.display()))?;
+
+    let mut deserializer = serde_json::Deserializer::from_reader(file);
+
     let mut constant_parameters = Vec::new();
     constant_parameters.extend(args.skipped);
 
@@ -238,15 +244,14 @@ fn derive_actual(
         })
         .into_grouping_map_by(|(k, _)| k.elements.front().unwrap().clone().to_string())
         .collect::<HashMap<_, _>>();
-if let Some(ref mut debug_file) = debug_file {
+    if let Some(ref mut debug_file) = debug_file {
         use std::io::Write;
-writeln!(debug_file, 
+        writeln!(debug_file,
     r#"| Feature           | Endpoint                                                                                                                     | Status | Notes                             |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------ | --------------------------------- |"#).ok();
     }
     for (section, paths) in paths {
-
-        for (i,(path_name, path_item)) in paths.iter().enumerate() {
+        for (i, (path_name, path_item)) in paths.iter().enumerate() {
             //        println!("path_name: {:?}", path_name);
             for (method, operation) in &path_item.methods {
                 let ret_type = operation
@@ -428,7 +433,6 @@ writeln!(debug_file,
                         ).ok();
                     }
                 }
-
             }
         }
     }

@@ -9,31 +9,31 @@ repository = "https://github.com/tascord/ptvrs"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [target.'cfg(any (target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
-colored = "3.0.0"
+colored = "3.1.1"
 dotenv = "0.15.0"
 hex = "0.4.3"
-hmac = "0.12.1"
-once_cell = "1.19.0"
-reqwest = { version = "0.12.0", features = ["json"] }
-sha1 = "0.10.6"
-tokio = { version = "1.36.0", features = ["full"] }
+hmac = "0.13.0"
+once_cell = "1.21.4"
+reqwest = { version = "0.13.5", features = ["json"] }
+sha1 = "0.11.0"
+tokio = { version = "1.54.1", features = ["full"] }
 
 [dependencies]
-anyhow = "1.0.81"
-chrono = { version = "0.4.35", features = ["serde"] }
-derive_more = { version = "2", features = ["display", "debug", "from"] }
-itertools = "0.14.0"
-rust_decimal = "1.37.1"
-serde = { version = "1.0.197", features = ["derive"] }
-serde_json = "1.0.114"
+anyhow = "1.0.105"
+chrono = { version = "0.4.45", features = ["serde"] }
+derive_more = { version = "2.1.1", features = ["display", "debug", "from"] }
+itertools = "0.15.0"
+rust_decimal = "1.43.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.156"
 to_and_fro = "0.7.1"
-url-escape = "0.1.1"
+url-escape = "0.1.2"
 code_generator = { path = "../code_generator" }
 serde_path_to_error = "0.1.20"
-serde_repr = "0.1.20"
+serde_repr = "0.1.21"
 
 [dev-dependencies]
-futures = "0.3.30"
+futures = "0.3.34"
 ptvrs-macros = { path = "../ptvrs-macros" }
 
 
