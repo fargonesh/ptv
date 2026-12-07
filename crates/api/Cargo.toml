@@ -26,7 +26,7 @@ itertools = "0.15.0"
 rust_decimal = "1.43.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.156"
-to_and_fro = "0.7.1"
+to_and_fro = "0.8.0"
 url-escape = "0.1.2"
 code_generator = { path = "../code_generator" }
 serde_path_to_error = "0.1.20"

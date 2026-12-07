@@ -35,6 +35,8 @@ pub mod test {
 
     type Task =
         Arc<dyn Fn() -> Pin<Box<dyn Future<Output = anyhow::Result<String>>>> + Send + Sync>;
+
+    #[allow(clippy::needless_update, clippy::excessive_precision)]
     pub static TASKS: Lazy<BTreeMap<&str, Task>> = Lazy::new(|| {
         let mut map = BTreeMap::<&str, Task>::new();
         println!(
