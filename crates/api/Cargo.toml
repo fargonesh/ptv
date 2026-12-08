@@ -1,7 +1,7 @@
 [package]
 name = "ptv"
 edition = "2024"
-version = "1.3.2"
+version = "2.0.0"
 license = "MIT"
 description = "A Rust library for the Public Transport Victoria (PTV) API"
 repository = "https://github.com/tascord/ptvrs"
@@ -28,13 +28,13 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.156"
 to_and_fro = "0.8.0"
 url-escape = "0.1.2"
-code_generator = { path = "../code_generator" }
+code_generator = { package = "ptvrs-codegen", version = "0.1.0", path = "../code_generator" }
 serde_path_to_error = "0.1.20"
 serde_repr = "0.1.21"
 
 [dev-dependencies]
 futures = "0.3.34"
-ptvrs-macros = { path = "../ptvrs-macros" }
+ptvrs-macros = { version = "0.1.0", path = "../ptvrs-macros" }
 
 
 [features]
