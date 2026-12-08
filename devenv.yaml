@@ -1,6 +1,8 @@
 inputs:
   nixpkgs:
     url: github:cachix/devenv-nixpkgs/rolling
+  git-hooks:
+    url: github:cachix/git-hooks.nix
   rust-overlay:
     url: github:oxalica/rust-overlay
     inputs:
